@@ -173,6 +173,42 @@ nav{position:sticky;top:0;z-index:100;display:flex;align-items:center;justify-co
   .detail-panel{overflow:visible;padding:24px 20px}
   .empty{height:auto}
 }
+
+/* ACCOUNT & AUTH */
+.account-btn{max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex-shrink:0}
+.auth-overlay{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(0,0,0,.76);backdrop-filter:blur(8px)}
+.auth-overlay[hidden],.auth-dialog [hidden]{display:none!important}
+.auth-dialog{position:relative;width:min(100%,440px);max-height:calc(100vh - 40px);overflow-y:auto;padding:30px;background:var(--bg2);border:1px solid var(--border2);box-shadow:0 24px 80px rgba(0,0,0,.55)}
+.auth-close{position:absolute;top:14px;right:16px;border:0;background:transparent;color:var(--text-dim);font-size:22px;cursor:pointer}
+.auth-kicker{font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:.24em;color:var(--amber);margin-bottom:10px}
+.auth-title{font-size:30px;line-height:1.1;color:var(--text-hi);font-weight:600;margin:0 30px 8px 0}
+.auth-description{font-size:14px;color:var(--text-dim);margin-bottom:22px}
+.auth-form{display:grid;gap:12px}
+.auth-field{display:grid;gap:5px}
+.auth-field label{font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:var(--text-dim)}
+.auth-field input{width:100%;padding:11px 12px;background:var(--bg);border:1px solid var(--border2);color:var(--text-hi);font:13px 'JetBrains Mono',monospace;outline:none;border-radius:var(--r)}
+.auth-field input:focus{border-color:var(--amber)}
+.auth-primary,.auth-secondary{width:100%;padding:11px 14px;border:1px solid var(--amber);background:rgba(232,168,56,.1);color:var(--amber2);font:10px 'JetBrains Mono',monospace;letter-spacing:.12em;text-transform:uppercase;cursor:pointer}
+.auth-primary:hover{background:rgba(232,168,56,.18)}
+.auth-primary:disabled{opacity:.55;cursor:wait}
+.auth-secondary{margin-top:16px;border-color:var(--border2);background:transparent;color:var(--text)}
+.auth-links{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:16px;flex-wrap:wrap}
+.auth-link{padding:0;border:0;background:transparent;color:var(--blue);font:11px 'JetBrains Mono',monospace;cursor:pointer;text-align:left}
+.auth-link:hover{color:var(--amber2)}
+.auth-message{min-height:20px;margin-top:14px;font-size:13px;color:var(--text-dim)}
+.auth-message.error{color:#ff8585}
+.auth-message.success{color:var(--green)}
+.auth-setup{padding:14px;background:var(--bg);border:1px solid var(--amber-dim);font-size:14px;line-height:1.55;color:var(--text)}
+.auth-setup strong{display:block;color:var(--amber2);margin-bottom:6px}
+.auth-setup code{color:var(--amber2);font-family:'JetBrains Mono',monospace;font-size:11px}
+.auth-account-email{overflow-wrap:anywhere;color:var(--text-hi);font:12px 'JetBrains Mono',monospace;padding:12px;background:var(--bg);border:1px solid var(--border)}
+.auth-account-progress{margin-top:12px;color:var(--text-dim);font-size:14px}
+@media(max-width:700px){
+  .account-btn{flex:1}
+  .auth-dialog{padding:25px 20px}
+  .auth-overlay{align-items:flex-start;padding:12px}
+}
+
 </style>
 </head>
 <body>
@@ -185,6 +221,7 @@ nav{position:sticky;top:0;z-index:100;display:flex;align-items:center;justify-co
         <button class="clear-search" onclick="clearSearch()">✕</button>
       </div>
       <button class="audio-btn" id="audioBtn" onclick="toggleAudio()" title="Включить атмосферу">♫</button>
+      <button class="vbtn account-btn" id="accountBtn" type="button" onclick="openAuthModal()">Войти</button>
       <div class="view-toggle">
         <button class="vbtn active" onclick="setView('game')">По играм</button>
         <button class="vbtn" onclick="setView('skill')">По навыкам</button>
@@ -204,6 +241,52 @@ nav{position:sticky;top:0;z-index:100;display:flex;align-items:center;justify-co
   </div>
 </div>
 
+<div class="auth-overlay" id="authOverlay" hidden onclick="handleAuthBackdrop(event)">
+  <section class="auth-dialog" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+    <button class="auth-close" type="button" aria-label="Закрыть" onclick="closeAuthModal()">×</button>
+    <div class="auth-kicker">PIXELPATH / PLAYER PROFILE</div>
+    <h2 class="auth-title" id="authTitle">Твой маршрут</h2>
+    <p class="auth-description" id="authDescription">Войди, чтобы продолжить с того же места.</p>
+
+    <div class="auth-setup" id="authSetupNotice" hidden>
+      <strong>Аккаунты пока не подключены</strong>
+      Чтобы включить регистрацию и синхронизацию, создай проект Supabase, выполни SQL из
+      <code>supabase/schema.sql</code> и укажи URL проекта и публичный ключ в
+      <code>assets/js/supabase-config.js</code>. До этого прогресс сохраняется в этом браузере.
+    </div>
+
+    <form class="auth-form" id="authForm" onsubmit="submitAuth(event)" hidden>
+      <div class="auth-field">
+        <label for="authEmail">Электронная почта</label>
+        <input id="authEmail" name="email" type="email" autocomplete="email" placeholder="you@example.com" required>
+      </div>
+      <div class="auth-field" id="authPasswordRow">
+        <label for="authPassword">Пароль</label>
+        <input id="authPassword" name="password" type="password" autocomplete="current-password" minlength="8" placeholder="Не менее 8 символов" required>
+      </div>
+      <div class="auth-field" id="authConfirmPasswordRow" hidden>
+        <label for="authConfirmPassword">Повторите пароль</label>
+        <input id="authConfirmPassword" name="confirmPassword" type="password" autocomplete="new-password" minlength="8" placeholder="Введите пароль ещё раз">
+      </div>
+      <button class="auth-primary" id="authSubmit" type="submit">Войти</button>
+    </form>
+
+    <div id="authAccountPanel" hidden>
+      <div class="auth-account-email" id="authAccountEmail"></div>
+      <p class="auth-account-progress" id="authAccountProgress"></p>
+      <button class="auth-secondary" type="button" onclick="logoutUser()">Выйти из аккаунта</button>
+    </div>
+
+    <div class="auth-links" id="authLinks" hidden>
+      <button class="auth-link" id="authModeSwitch" type="button" onclick="switchAuthMode()">Создать аккаунт</button>
+      <button class="auth-link" id="authResetLink" type="button" onclick="sendPasswordReset()">Забыли пароль?</button>
+    </div>
+    <p class="auth-message" id="authMessage" role="status" aria-live="polite"></p>
+  </section>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="assets/js/supabase-config.js"></script>
 <script>
 // ═══════════════════════════════
 // DATA & STATE
@@ -501,7 +584,7 @@ function toggleYear(hdr) { hdr.parentElement.classList.toggle('open'); playClick
 function selectGame(id) {
   if (!isGameUnlocked(id)) return;
   const fromTree = document.activeElement && document.activeElement.classList.contains('gnode');
-  activeGame = id; playClickSound(); readGames.add(id); filterTree();
+  activeGame = id; playClickSound(); readGames.add(id); scheduleProgressSave(); filterTree();
   renderGameDetail(id); setView('game');
   if (fromTree) document.querySelector(`.gnode[data-id="${id}"]`)?.focus({ preventScroll: true });
   if (window.matchMedia('(max-width:700px)').matches) document.getElementById('detailPanel').scrollIntoView({ block: 'start' });
@@ -697,12 +780,372 @@ function resetView() {
   setView('game');
 }
 
+
+/* USER ACCOUNTS & CLOUD PROGRESS */
+const GUEST_PROGRESS_KEY = 'pixelpath:progress:guest:v1';
+const accountProgressKey = userId => `pixelpath:progress:user:${userId}:v1`;
+let supabaseClient = null;
+let currentUser = null;
+let authMode = 'login';
+let progressSaveTimer = null;
+let syncingUserId = null;
+let lastSyncedUserId = null;
+
+function readStoredProgress(key) {
+  try {
+    const value = JSON.parse(localStorage.getItem(key) || '[]');
+    return Array.isArray(value) ? value.filter(id => ORDER.includes(id)) : [];
+  } catch (error) {
+    console.warn('Не удалось прочитать локальный прогресс:', error);
+    return [];
+  }
+}
+
+function persistProgressLocally() {
+  const key = currentUser ? accountProgressKey(currentUser.id) : GUEST_PROGRESS_KEY;
+  try {
+    localStorage.setItem(key, JSON.stringify(Array.from(readGames)));
+  } catch (error) {
+    console.warn('Не удалось сохранить прогресс в браузере:', error);
+  }
+}
+
+function restoreGuestProgress() {
+  readGames = new Set(readStoredProgress(GUEST_PROGRESS_KEY));
+}
+
+function refreshProgressView() {
+  const search = document.getElementById('searchInput');
+  if (search && search.value.trim()) filterTree();
+  else buildTree();
+
+  if (currentView === 'skill') buildSkillView();
+  else if (activeGame && GAMES[activeGame]) renderGameDetail(activeGame);
+
+  updateAccountButton();
+  updateAccountProgress();
+}
+
+function updateAccountButton() {
+  const button = document.getElementById('accountBtn');
+  if (!button) return;
+  if (currentUser) {
+    const emailName = (currentUser.email || 'Аккаунт').split('@')[0];
+    button.textContent = emailName.length > 18 ? emailName.slice(0, 16) + '…' : emailName;
+    button.title = currentUser.email || 'Открыть профиль';
+    button.setAttribute('aria-label', 'Открыть профиль пользователя');
+  } else {
+    button.textContent = 'Войти';
+    button.title = 'Войти или создать аккаунт';
+    button.setAttribute('aria-label', 'Войти или создать аккаунт');
+  }
+}
+
+function updateAccountProgress() {
+  const progress = document.getElementById('authAccountProgress');
+  if (progress) progress.textContent = `Изучено узлов: ${readGames.size} из ${ORDER.length}. Прогресс синхронизируется с аккаунтом.`;
+}
+
+function showAuthMessage(message, type = '') {
+  const element = document.getElementById('authMessage');
+  if (!element) return;
+  element.textContent = message;
+  element.className = 'auth-message' + (type ? ' ' + type : '');
+}
+
+function renderAuthModal() {
+  const configured = Boolean(supabaseClient);
+  const isAccount = authMode === 'account' && Boolean(currentUser);
+  const isRecovery = authMode === 'recovery';
+  const setup = document.getElementById('authSetupNotice');
+  const form = document.getElementById('authForm');
+  const account = document.getElementById('authAccountPanel');
+  const links = document.getElementById('authLinks');
+  const title = document.getElementById('authTitle');
+  const description = document.getElementById('authDescription');
+  const submit = document.getElementById('authSubmit');
+  const switchButton = document.getElementById('authModeSwitch');
+  const resetButton = document.getElementById('authResetLink');
+  const confirmRow = document.getElementById('authConfirmPasswordRow');
+  const password = document.getElementById('authPassword');
+  const confirm = document.getElementById('authConfirmPassword');
+
+  setup.hidden = configured;
+  form.hidden = !configured || isAccount;
+  account.hidden = !configured || !isAccount;
+  links.hidden = !configured || isAccount;
+  confirmRow.hidden = !isRecovery;
+  confirm.required = isRecovery;
+  password.autocomplete = isRecovery ? 'new-password' : (authMode === 'register' ? 'new-password' : 'current-password');
+
+  if (!configured) {
+    title.textContent = 'Профиль игрока';
+    description.textContent = 'Сохраняй историю прохождения и продолжай на любом устройстве.';
+  } else if (isAccount) {
+    title.textContent = 'Твой профиль';
+    description.textContent = 'Прогресс привязан к аккаунту.';
+    document.getElementById('authAccountEmail').textContent = currentUser.email || 'Пользователь';
+    updateAccountProgress();
+  } else if (isRecovery) {
+    title.textContent = 'Новый пароль';
+    description.textContent = 'Задай новый пароль для своего аккаунта.';
+    submit.textContent = 'Сохранить пароль';
+  } else if (authMode === 'register') {
+    title.textContent = 'Создать аккаунт';
+    description.textContent = 'Твой прогресс будет доступен после входа с любого устройства.';
+    submit.textContent = 'Зарегистрироваться';
+  } else {
+    title.textContent = 'С возвращением';
+    description.textContent = 'Войди, чтобы продолжить свой путь в истории видеоигр.';
+    submit.textContent = 'Войти';
+  }
+
+  if (!isRecovery && !isAccount) {
+    switchButton.textContent = authMode === 'register' ? 'Уже есть аккаунт? Войти' : 'Нет аккаунта? Зарегистрироваться';
+    resetButton.hidden = authMode !== 'login';
+  }
+}
+
+function openAuthModal() {
+  authMode = currentUser ? 'account' : 'login';
+  showAuthMessage('');
+  renderAuthModal();
+  document.getElementById('authOverlay').hidden = false;
+  if (supabaseClient && !currentUser) {
+    window.setTimeout(() => document.getElementById('authEmail').focus(), 0);
+  }
+}
+
+function closeAuthModal() {
+  document.getElementById('authOverlay').hidden = true;
+}
+
+function handleAuthBackdrop(event) {
+  if (event.target.id === 'authOverlay') closeAuthModal();
+}
+
+function switchAuthMode() {
+  authMode = authMode === 'register' ? 'login' : 'register';
+  showAuthMessage('');
+  renderAuthModal();
+}
+
+async function submitAuth(event) {
+  event.preventDefault();
+  if (!supabaseClient) return;
+
+  const email = document.getElementById('authEmail').value.trim();
+  const password = document.getElementById('authPassword').value;
+  const confirmPassword = document.getElementById('authConfirmPassword').value;
+  const submit = document.getElementById('authSubmit');
+
+  if (authMode === 'recovery' && password !== confirmPassword) {
+    showAuthMessage('Пароли не совпадают.', 'error');
+    return;
+  }
+
+  submit.disabled = true;
+  showAuthMessage('Обрабатываем запрос…');
+  try {
+    if (authMode === 'register') {
+      const { data, error } = await supabaseClient.auth.signUp({
+        email,
+        password,
+        options: { emailRedirectTo: window.location.origin + window.location.pathname }
+      });
+      if (error) throw error;
+
+      if (data.session && data.user) {
+        await acceptAuthSession(data.user);
+        authMode = 'account';
+        renderAuthModal();
+        showAuthMessage('Аккаунт создан. Прогресс теперь синхронизируется.', 'success');
+      } else {
+        showAuthMessage('Почти готово: подтверди адрес электронной почты по ссылке из письма, затем войди в аккаунт.', 'success');
+      }
+    } else if (authMode === 'recovery') {
+      const { error } = await supabaseClient.auth.updateUser({ password });
+      if (error) throw error;
+      authMode = 'account';
+      renderAuthModal();
+      showAuthMessage('Пароль обновлён.', 'success');
+    } else {
+      const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
+      if (error) throw error;
+      await acceptAuthSession(data.user);
+      authMode = 'account';
+      renderAuthModal();
+      showAuthMessage('Вход выполнен. Твой прогресс загружен.', 'success');
+    }
+  } catch (error) {
+    showAuthMessage(error.message || 'Не удалось выполнить запрос. Попробуй ещё раз.', 'error');
+  } finally {
+    submit.disabled = false;
+  }
+}
+
+async function sendPasswordReset() {
+  if (!supabaseClient) return;
+  const email = document.getElementById('authEmail').value.trim();
+  if (!email) {
+    showAuthMessage('Сначала укажи адрес электронной почты.', 'error');
+    document.getElementById('authEmail').focus();
+    return;
+  }
+  try {
+    const { error } = await supabaseClient.auth.resetPasswordForEmail(email, {
+      redirectTo: window.location.origin + window.location.pathname
+    });
+    if (error) throw error;
+    showAuthMessage('Если аккаунт с таким адресом существует, письмо со ссылкой уже отправлено.', 'success');
+  } catch (error) {
+    showAuthMessage(error.message || 'Не удалось отправить письмо.', 'error');
+  }
+}
+
+async function acceptAuthSession(user) {
+  const previousUserId = currentUser ? currentUser.id : null;
+  currentUser = user || null;
+  updateAccountButton();
+
+  if (!currentUser) {
+    lastSyncedUserId = null;
+    if (previousUserId) {
+      restoreGuestProgress();
+      refreshProgressView();
+    }
+    return;
+  }
+
+  if (lastSyncedUserId !== currentUser.id) {
+    try {
+      await syncProgressWithCloud();
+    } catch (error) {
+      showAuthMessage('Аккаунт активен, но синхронизация не завершилась: ' + (error.message || 'ошибка сервера'), 'error');
+    }
+  }
+}
+
+async function syncProgressWithCloud() {
+  if (!supabaseClient || !currentUser || syncingUserId === currentUser.id || lastSyncedUserId === currentUser.id) return;
+  const userId = currentUser.id;
+  syncingUserId = userId;
+
+  try {
+    const accountProgress = readStoredProgress(accountProgressKey(userId));
+    const guestProgress = readStoredProgress(GUEST_PROGRESS_KEY);
+    const combined = new Set([...accountProgress, ...guestProgress, ...readGames]);
+    const { data, error } = await supabaseClient.rpc('merge_user_progress', {
+      new_completed_games: Array.from(combined)
+    });
+    if (error) throw error;
+    if (!currentUser || currentUser.id !== userId) return;
+
+    const cloudProgress = Array.isArray(data) ? data.filter(id => ORDER.includes(id)) : [];
+    readGames = new Set([...combined, ...cloudProgress]);
+    localStorage.setItem(accountProgressKey(userId), JSON.stringify(Array.from(readGames)));
+    localStorage.removeItem(GUEST_PROGRESS_KEY);
+    lastSyncedUserId = userId;
+    refreshProgressView();
+  } finally {
+    if (syncingUserId === userId) syncingUserId = null;
+  }
+}
+
+async function saveProgressToCloud() {
+  if (!supabaseClient || !currentUser) return;
+  const userId = currentUser.id;
+  const { data, error } = await supabaseClient.rpc('merge_user_progress', {
+    new_completed_games: Array.from(readGames)
+  });
+  if (error) throw error;
+  if (!currentUser || currentUser.id !== userId) return;
+
+  if (Array.isArray(data)) {
+    readGames = new Set([...readGames, ...data.filter(id => ORDER.includes(id))]);
+    persistProgressLocally();
+    updateAccountProgress();
+  }
+}
+
+function scheduleProgressSave() {
+  persistProgressLocally();
+  if (!currentUser || !supabaseClient) return;
+  window.clearTimeout(progressSaveTimer);
+  progressSaveTimer = window.setTimeout(() => {
+    saveProgressToCloud().catch(error => {
+      console.warn('Не удалось синхронизировать прогресс:', error);
+      showAuthMessage('Прогресс сохранён в этом браузере. Синхронизация повторится при следующем входе.', 'error');
+    });
+  }, 350);
+}
+
+async function logoutUser() {
+  if (!supabaseClient) return;
+  try {
+    persistProgressLocally();
+    const { error } = await supabaseClient.auth.signOut();
+    if (error) throw error;
+    closeAuthModal();
+  } catch (error) {
+    showAuthMessage(error.message || 'Не удалось выйти из аккаунта.', 'error');
+  }
+}
+
+function initAuth() {
+  const config = window.PIXELPATH_SUPABASE || {};
+  const configured = config.url && config.anonKey &&
+    !config.url.includes('YOUR_PROJECT_ID') &&
+    !config.anonKey.includes('YOUR_SUPABASE_ANON_KEY');
+
+  if (configured && window.supabase && typeof window.supabase.createClient === 'function') {
+    try {
+      supabaseClient = window.supabase.createClient(config.url, config.anonKey);
+      supabaseClient.auth.onAuthStateChange((event, session) => {
+        window.setTimeout(() => {
+          if (event === 'PASSWORD_RECOVERY') {
+            authMode = 'recovery';
+            renderAuthModal();
+            document.getElementById('authOverlay').hidden = false;
+          }
+          acceptAuthSession(session ? session.user : null).catch(error => {
+            console.warn('Ошибка обработки сессии:', error);
+          });
+        }, 0);
+      });
+
+      supabaseClient.auth.getSession().then(({ data, error }) => {
+        if (error) throw error;
+        return acceptAuthSession(data.session ? data.session.user : null);
+      }).catch(error => {
+        console.warn('Не удалось восстановить сессию:', error);
+      });
+    } catch (error) {
+      console.error('Не удалось инициализировать Supabase:', error);
+    }
+  }
+
+  updateAccountButton();
+}
+
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && !document.getElementById('authOverlay').hidden) closeAuthModal();
+});
+
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden' && currentUser && supabaseClient) {
+    saveProgressToCloud().catch(error => console.warn('Фоновая синхронизация не выполнена:', error));
+  }
+});
+
 // Enter и пробел на всём, что нажимается мышью
 document.addEventListener('keydown', e => {
   if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[role="button"]')) { e.preventDefault(); e.target.click(); }
 });
 
+restoreGuestProgress();
 buildTree();
+initAuth();
 </script>
 </body>
 </html>
