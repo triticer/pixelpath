@@ -31,6 +31,7 @@
 - [Правила контента](docs/CONTENT_GUIDELINES.md)
 - [Журнал решений](docs/DECISIONS.md)
 - [Подробный план этапа 0](docs/PHASE_0_PLAN.md)
+- [Организация рабочих чатов и взаимодействия ИИ](docs/CHAT_WORKSPACES.md)
 
 ## Аккаунты и сохранение прогресса
 

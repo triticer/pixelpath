@@ -12,6 +12,10 @@ Read these files from the repository before proposing or making substantial chan
 4. The relevant specialist document listed in `docs/README.md`.
 5. `AGENTS.md` — collaboration, safety and engineering rules for AI contributors.
 
+## Workstream organization
+
+Project work is split into five chats: Project HQ, Product & UX, Development & Engineering, Content & Research, and Growth & Business. The dedicated instructions and handoff protocol are in `docs/CHAT_WORKSPACES.md`. A separate Economy & Analytics chat is intentionally deferred until the economy-design stage.
+
 ## Short project briefing
 
 PixelPath (working name; brand is being reconsidered) is a hybrid of:

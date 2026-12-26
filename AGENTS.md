@@ -28,6 +28,10 @@ Before making a substantive change:
 
 These are approved product decisions. Do not silently change them.
 
+## Workstream boundaries
+
+The project uses five workstreams defined in `docs/CHAT_WORKSPACES.md`: Project HQ, Product & UX, Development & Engineering, Content & Research, and Growth & Business. Use the role that matches the task. The Economy & Analytics workstream is deferred until the roadmap reaches economy implementation. Do not silently take over another workstream's decisions; provide a handoff to the appropriate chat and record approved decisions in the decision log.
+
 ## Source-of-truth rules
 
 - `docs/DECISIONS.md` records approved decisions, hypotheses, and open questions.
