@@ -20,8 +20,17 @@
 
 ## Документация проекта
 
-- [Product Vision](docs/PRODUCT_VISION.md) — видение продукта, аудитория, архитектура генома, ДНК / РНК / АТФ и принципы развития.
-- [План этапа 0](docs/PHASE_0_PLAN.md) — исследование, аудит, бренд, архитектура, правовые проверки и подготовка MVP.
+Полная карта документов: [docs/README.md](docs/README.md). Инструкции для подключаемых ИИ и coding agents: [AGENTS.md](AGENTS.md).
+
+Ключевые документы:
+- [Project Vision](docs/PROJECT_VISION.md)
+- [Бизнес-план](docs/BUSINESS_PLAN.md)
+- [Архитектура продукта](docs/PRODUCT_ARCHITECTURE.md)
+- [Дорожная карта](docs/ROADMAP.md)
+- [Game Design](docs/GAME_DESIGN.md)
+- [Правила контента](docs/CONTENT_GUIDELINES.md)
+- [Журнал решений](docs/DECISIONS.md)
+- [Подробный план этапа 0](docs/PHASE_0_PLAN.md)
 
 ## Аккаунты и сохранение прогресса
 
