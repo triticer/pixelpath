@@ -14,7 +14,7 @@ Read these files from the repository before proposing or making substantial chan
 
 ## Workstream organization
 
-Project work is split into five chats: Project HQ, Product & UX, Development & Engineering, Content & Research, and Growth & Business. The dedicated instructions and handoff protocol are in `docs/CHAT_WORKSPACES.md`. A separate Economy & Analytics chat is intentionally deferred until the economy-design stage.
+Project work is split into six chats: Project HQ, Product & UX, Development & Engineering, Content & Research, Growth & Business, and Economy & Analytics. All six are active from the start, and each delivers a required weekly result. The dedicated instructions and handoff protocol are in `docs/CHAT_WORKSPACES.md`.
 
 ## Short project briefing
 

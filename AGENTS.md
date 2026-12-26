@@ -30,7 +30,7 @@ These are approved product decisions. Do not silently change them.
 
 ## Workstream boundaries
 
-The project uses five workstreams defined in `docs/CHAT_WORKSPACES.md`: Project HQ, Product & UX, Development & Engineering, Content & Research, and Growth & Business. Use the role that matches the task. The Economy & Analytics workstream is deferred until the roadmap reaches economy implementation. Do not silently take over another workstream's decisions; provide a handoff to the appropriate chat and record approved decisions in the decision log.
+The project uses six workstreams defined in `docs/CHAT_WORKSPACES.md`: Project HQ, Product & UX, Development & Engineering, Content & Research, Growth & Business, and Economy & Analytics. Use the role that matches the task. All six are active from the start and each delivers a required weekly result. Implementing the ATP economy still waits until the educational core is validated (D-008). Do not silently take over another workstream's decisions; provide a handoff to the appropriate chat and record approved decisions in the decision log.
 
 ## Source-of-truth rules
 
