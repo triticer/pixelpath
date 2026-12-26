@@ -75,4 +75,6 @@ begin
 end;
 $$;
 
+revoke all on function public.merge_user_progress(text[]) from public;
+revoke all on function public.merge_user_progress(text[]) from anon;
 grant execute on function public.merge_user_progress(text[]) to authenticated;
