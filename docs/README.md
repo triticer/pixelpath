@@ -24,7 +24,8 @@
 | [CONTENT_GUIDELINES.md](CONTENT_GUIDELINES.md) | Стандарты уроков, исследований, фактчекинга и UGC |
 | [DECISIONS.md](DECISIONS.md) | Журнал решений, гипотез и открытых вопросов |
 | [PHASE_0_PLAN.md](PHASE_0_PLAN.md) | Подробный план подготовительного этапа 0 |
-| [CHAT_WORKSPACES.md](CHAT_WORKSPACES.md) | Пять рабочих чатов, роли, стартовые промпты и правила передачи задач |
+| [CHAT_WORKSPACES.md](CHAT_WORKSPACES.md) | Шесть рабочих чатов, роли, стартовые промпты, обязательная работа и правила передачи задач |
+| [WEEKLY_STATUS.md](WEEKLY_STATUS.md) | Еженедельные результаты шести чатов |
 
 ## Источник истины и приоритет документов
 
