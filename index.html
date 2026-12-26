@@ -256,7 +256,7 @@ nav{position:sticky;top:0;z-index:100;display:flex;align-items:center;justify-co
     </div>
 
     <form class="auth-form" id="authForm" onsubmit="submitAuth(event)" hidden>
-      <div class="auth-field">
+      <div class="auth-field" id="authEmailRow">
         <label for="authEmail">Электронная почта</label>
         <input id="authEmail" name="email" type="email" autocomplete="email" placeholder="you@example.com" required>
       </div>
@@ -867,13 +867,17 @@ function renderAuthModal() {
   const switchButton = document.getElementById('authModeSwitch');
   const resetButton = document.getElementById('authResetLink');
   const confirmRow = document.getElementById('authConfirmPasswordRow');
+  const emailRow = document.getElementById('authEmailRow');
+  const emailInput = document.getElementById('authEmail');
   const password = document.getElementById('authPassword');
   const confirm = document.getElementById('authConfirmPassword');
 
   setup.hidden = configured;
   form.hidden = !configured || isAccount;
   account.hidden = !configured || !isAccount;
-  links.hidden = !configured || isAccount;
+  links.hidden = !configured || isAccount || isRecovery;
+  emailRow.hidden = isRecovery;
+  emailInput.required = !isRecovery;
   confirmRow.hidden = !isRecovery;
   confirm.required = isRecovery;
   password.autocomplete = isRecovery ? 'new-password' : (authMode === 'register' ? 'new-password' : 'current-password');
