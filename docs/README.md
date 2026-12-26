@@ -4,6 +4,8 @@
 
 ## С чего начать
 
+Для организации ChatGPT и других ИИ по рабочим направлениям сначала прочитай [CHAT_WORKSPACES.md](CHAT_WORKSPACES.md).
+
 1. [PROJECT_VISION.md](PROJECT_VISION.md) — что такое PixelPath, для кого он создаётся и какие продуктовые принципы неизменны.
 2. [DECISIONS.md](DECISIONS.md) — что уже утверждено, что является гипотезой и какие вопросы открыты.
 3. [PRODUCT_ARCHITECTURE.md](PRODUCT_ARCHITECTURE.md) — как устроен продукт и геном знаний.
@@ -22,6 +24,7 @@
 | [CONTENT_GUIDELINES.md](CONTENT_GUIDELINES.md) | Стандарты уроков, исследований, фактчекинга и UGC |
 | [DECISIONS.md](DECISIONS.md) | Журнал решений, гипотез и открытых вопросов |
 | [PHASE_0_PLAN.md](PHASE_0_PLAN.md) | Подробный план подготовительного этапа 0 |
+| [CHAT_WORKSPACES.md](CHAT_WORKSPACES.md) | Пять рабочих чатов, роли, стартовые промпты и правила передачи задач |
 
 ## Источник истины и приоритет документов
 
