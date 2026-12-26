@@ -1,17 +1,708 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ru">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="PixelPath: Journey through games — интерактивный музей истории видеоигр.">
-scale=1.0" />
-  <title>PixelPath: Journey through Games</title>
-  <link rel="stylesheet" href="assets/css/style.css" />
-  <script src="assets/js/script.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GameTree — Древо Навыков</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#07090e; --bg2:#0c0f18; --bg3:#111825;
+  --amber:#e8a838; --amber2:#ffd280; --amber-dim:#3e2a0a;
+  --green:#3dff8f; --green-dim:#0e2e1a;
+  --blue:#5ba3f5; --purple:#b07ef8;
+  --text:#b8c2d6; --text-hi:#dde4f2; --text-dim:#7d89a3;
+  --border:#182030; --border2:#222e42;
+  --new:#ffd280; --up:#3dff8f; --stagnant:#6b7280;
+  --r:2px;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:'Cormorant Garamond',serif;font-size:16px;line-height:1.65;min-height:100vh;overflow-x:hidden}
+body::before{content:'';position:fixed;inset:0;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,.025) 2px,rgba(0,0,0,.025) 4px);pointer-events:none;z-index:999}
+
+nav{position:sticky;top:0;z-index:100;display:flex;align-items:center;justify-content:space-between;padding:0 28px;height:50px;background:rgba(7,9,14,.96);border-bottom:1px solid var(--border);backdrop-filter:blur(8px);gap:16px}
+.logo{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--amber);letter-spacing:.15em;white-space:nowrap;cursor:pointer;}
+.nav-controls {display:flex; gap:12px; align-items:center;}
+.search-box { position: relative; display: flex; align-items: center; gap: 6px; }
+.search-box input { background: var(--bg2); border: 1px solid var(--border2); color: var(--text); padding: 4px 8px; font-family: 'JetBrains Mono', monospace; font-size: 11px; width: 150px; border-radius: var(--r); outline: none; }
+.search-box input:focus { border-color: var(--amber); }
+.search-box .clear-search { background: transparent; border: none; color: var(--text-dim); cursor: pointer; font-size: 16px; line-height: 1; }
+.view-toggle{display:flex;gap:6px}
+.vbtn{font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:.15em;padding:5px 12px;border:1px solid var(--border2);background:transparent;color:var(--text-dim);cursor:pointer;border-radius:var(--r);text-transform:uppercase;transition:all .2s}
+.vbtn.active{border-color:var(--amber);color:var(--amber);background:rgba(232,168,56,.06)}
+.audio-btn { background: transparent; border: 1px solid var(--border2); color: var(--text-dim); width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; border-radius: var(--r); cursor: pointer; }
+.audio-btn.active { border-color: var(--green); color: var(--green); box-shadow: 0 0 8px rgba(61,255,143,0.2); }
+
+.shell{display:grid;grid-template-columns:300px 1fr;grid-template-rows:minmax(0,1fr);height:calc(100vh - 50px);height:calc(100dvh - 50px)}
+.tree-panel,.detail-panel{min-height:0}
+.tree-panel{border-right:1px solid var(--border);overflow-y:auto;padding:24px 0 40px}
+.yr-group{margin-bottom:6px}
+.yr-header{display:flex;align-items:center;gap:0;padding:10px 20px 10px 24px;cursor:pointer;transition:background .15s;user-select:none}
+.yr-header:hover{background:rgba(255,255,255,.02)}
+.yr-spine{width:1px;height:28px;background:var(--amber-dim);margin-right:18px;flex-shrink:0}
+.yr-label{font-family:'JetBrains Mono',monospace;font-size:18px;color:var(--amber);opacity:.5;font-weight:700;letter-spacing:-.02em;flex:1}
+.yr-arrow{font-size:10px;color:var(--text-dim);transition:transform .2s;margin-left:8px}
+.yr-group.open .yr-arrow{transform:rotate(90deg)}
+.yr-games{padding:0 12px 0 43px;overflow:hidden;max-height:0;visibility:hidden;transition:max-height .3s ease,visibility .3s}
+.yr-group.open .yr-games{max-height:800px;visibility:visible}
+
+.gnode{display:flex;align-items:flex-start;gap:10px;padding:8px 8px 8px 4px;margin-bottom:3px;cursor:pointer;border-radius:var(--r);border:1px solid transparent;transition:all .2s;position:relative}
+.gnode:hover{background:var(--bg2);border-color:var(--border)}
+.gnode.active{background:var(--bg3);border-color:var(--amber);box-shadow:0 0 16px rgba(232,168,56,.08)}
+.gnode.locked { cursor: not-allowed; }
+.gnode.locked .gnode-creator { font-style: normal; font-variant-numeric: lining-nums; }
+.gnode.locked .gnode-dot, .gnode.locked .gnode-name, .gnode.locked .gnode-pips { opacity: 0.35; filter: grayscale(1); }
+.gnode-status { position: absolute; right: 8px; top: 8px; font-size: 10px; color: var(--green); opacity: 0; transition: opacity 0.3s; z-index: 3; }
+.gnode.read .gnode-status { opacity: 1; }
+.gnode.read .gnode-name { color: var(--text-dim); text-decoration: line-through; text-decoration-color: var(--border2); }
+.gnode.read.active .gnode-name { color: var(--amber2); text-decoration: none; }
+.gnode-dot{width:8px;height:8px;border-radius:50%;background:var(--border2);border:1.5px solid var(--bg);box-shadow:0 0 0 1px var(--border2);flex-shrink:0;margin-top:6px;transition:all .2s;z-index:3;}
+.gnode.active .gnode-dot{background:var(--amber);box-shadow:0 0 0 1px var(--amber),0 0 8px var(--amber)}
+.gnode.read .gnode-dot { background: var(--green); box-shadow: 0 0 0 1px var(--green); }
+.gnode-info{flex:1;min-width:0; padding-right: 20px; z-index: 3;}
+.gnode-name{font-size:13px;font-weight:600;color:var(--text-hi);line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gnode.active .gnode-name{color:var(--amber2)}
+.gnode-creator{font-size:11px;color:var(--text-dim);font-style:italic;margin-top:1px}
+.gnode-pips{display:flex;gap:3px;margin-top:5px;flex-wrap:wrap}
+.spip{width:6px;height:6px;border-radius:50%;flex-shrink:0}
+.spip-new{background:var(--new);box-shadow:0 0 4px rgba(255,210,128,.6)}
+.spip-up{background:var(--up);box-shadow:0 0 4px rgba(61,255,143,.4)}
+
+.detail-panel{overflow-y:auto;padding:32px 40px; position: relative;}
+.empty{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;text-align:center;opacity:.65;gap:12px;padding:60px 40px}
+.gdetail{display:none;animation:fadeIn .3s ease}
+.gdetail.visible{display:block}
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+.gd-head{padding-bottom:24px;border-bottom:1px solid var(--border);margin-bottom:28px}
+.gd-idx{font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:.3em;color:var(--amber);opacity:.55;margin-bottom:6px}
+.gd-title{font-size:clamp(24px,3.5vw,40px);font-weight:600;color:var(--text-hi);line-height:1.1;margin-bottom:5px}
+.gd-creator{font-size:14px;color:var(--text-dim);font-style:italic;margin-bottom:8px}
+.overall-score { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; }
+.overall-score .score-value { font-family: 'JetBrains Mono', monospace; font-size: 22px; font-weight: 700; color: var(--amber2); }
+.overall-score .score-label { font-family: 'JetBrains Mono', monospace; font-size: 9px; letter-spacing: 0.2em; color: var(--text-dim); text-transform: uppercase; }
+.gd-desc{font-size:15px;color:var(--text);line-height:1.72;max-width:560px; min-height: 3em;}
+.typing-cursor::after { content: '▋'; animation: blink 1s step-end infinite; color: var(--amber); }
+@keyframes blink { 50% { opacity: 0; } }
+
+.relations { margin-bottom: 28px; display: flex; gap: 24px; flex-wrap: wrap; }
+.relation-block { flex: 1; min-width: 180px; }
+.relation-title { font-family: 'JetBrains Mono', monospace; font-size: 9px; letter-spacing: 0.2em; color: var(--text-dim); text-transform: uppercase; margin-bottom: 8px; }
+.relation-link { display: inline-block; font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--blue); cursor: pointer; margin-right: 8px; margin-bottom: 4px; }
+.relation-link:hover { color: var(--amber2); }
+
+.sk-section{margin-bottom:28px}
+.sk-sec-hd{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.sk-sec-label{font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:.25em;text-transform:uppercase;flex-shrink:0}
+.sk-sec-label.new{color:var(--new)}
+.sk-sec-label.up{color:var(--up)}
+.sk-sec-label.profile{color:var(--blue)}
+.sk-sec-line{flex:1;height:1px;opacity:.25}
+.new .sk-sec-line{background:var(--new)}
+.up  .sk-sec-line{background:var(--up)}
+.profile .sk-sec-line{background:var(--blue)}
+
+.sk-card{display:grid;grid-template-columns:26px 1fr auto;align-items:start;gap:12px;padding:13px 15px;background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);margin-bottom:8px}
+.sk-card.sk-new{border-left:2px solid var(--new)}
+.sk-card.sk-up {border-left:2px solid var(--up)}
+.sk-card.sk-profile {border-left:2px solid var(--blue)}
+.sk-icon{font-size:17px;padding-top:1px}
+.sk-name-row{display:flex;align-items:center;gap:8px;margin-bottom:3px;flex-wrap:wrap}
+.sk-name{font-size:14px;font-weight:600;color:var(--text-hi)}
+.sk-tag{font-family:'JetBrains Mono',monospace;font-size:8px;letter-spacing:.1em;padding:2px 6px;border-radius:2px;text-transform:uppercase}
+.sk-tag-new{background:rgba(255,210,128,.08);color:var(--new);border:1px solid rgba(255,210,128,.2)}
+.sk-tag-up {background:rgba(61,255,143,.06);color:var(--up);border:1px solid rgba(61,255,143,.18)}
+.sk-tag-profile {background:rgba(91,163,245,.08);color:var(--blue);border:1px solid rgba(91,163,245,.2)}
+.sk-desc{font-size:13px;color:var(--text-dim);font-style:italic;line-height:1.5;margin-bottom:5px}
+.sk-note{font-size:13px;color:var(--text);line-height:1.5}
+
+/* CONTEXT BLOCKS */
+.sk-context { margin-top: 8px; display: flex; flex-direction: column; gap: 4px; }
+.ctx-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.ctx-lbl { font-family: 'JetBrains Mono', monospace; font-size: 8px; letter-spacing: 0.1em; color: var(--text-dim); text-transform: uppercase; }
+.ctx-chip { font-family: 'JetBrains Mono', monospace; font-size: 8px; padding: 2px 6px; border-radius: 2px; border: 1px solid rgba(91,163,245,.2); background: rgba(91,163,245,.07); color: var(--blue); cursor: pointer; transition: all 0.15s; }
+.ctx-chip:hover { background: rgba(91,163,245,.14); }
+.ctx-chip.pioneer { border-color: rgba(232,168,56,.3); background: rgba(232,168,56,.08); color: var(--amber2); }
+.ctx-chip.pioneer:hover { background: rgba(232,168,56,.15); }
+.ctx-chip.self { pointer-events: none; opacity: 0.7; }
+
+.lv-block{flex-shrink:0;display:flex;flex-direction:column;align-items:flex-end;gap:4px;padding-top:2px}
+.lv-num{font-family:'JetBrains Mono',monospace;font-size:20px;font-weight:700;line-height:1}
+.lv-label{font-family:'JetBrains Mono',monospace;font-size:8px;letter-spacing:.15em;text-transform:uppercase;opacity:.5}
+.sk-new .lv-num{color:var(--new)}
+.sk-up  .lv-num{color:var(--up)}
+.sk-profile .lv-num{color:var(--blue)}
+
+.cumul{margin-top:8px;padding:16px 18px;background:var(--bg2);border:1px solid var(--border);border-radius:var(--r)}
+.cumul-title{font-family:'JetBrains Mono',monospace;font-size:8px;letter-spacing:.25em;color:var(--text-dim);text-transform:uppercase;margin-bottom:12px}
+.cumul-row{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.cumul-icon{font-size:13px;width:20px;text-align:center;flex-shrink:0}
+.cumul-name{font-size:12px;color:var(--text-dim);font-style:italic;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cumul-lv{font-family:'JetBrains Mono',monospace;font-size:14px;font-weight:700;width:32px;text-align:right;flex-shrink:0}
+
+.skillview{display:none}
+.skillview.visible{display:block}
+.sv-timeline{position:relative;padding-left:28px;margin-top:20px}
+.sv-timeline::before{content:'';position:absolute;left:3px;top:0;bottom:0;width:1px;background:var(--border2)}
+.sv-entry{position:relative;margin-bottom:20px}
+.sv-dot{position:absolute;left:-28px;top:16px;width:8px;height:8px;border-radius:50%;border:1.5px solid var(--bg)}
+.sv-entry.new-entry .sv-dot{background:var(--new);box-shadow:0 0 6px var(--new)}
+.sv-entry.up-entry  .sv-dot{background:var(--up);box-shadow:0 0 6px var(--up)}
+.sv-entry-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);padding:12px 14px;cursor:pointer;transition:all .2s}
+.sv-entry.new-entry .sv-entry-card{border-left:2px solid var(--new)}
+.sv-entry.up-entry  .sv-entry-card{border-left:2px solid var(--up)}
+.sv-year{font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--text-dim);letter-spacing:.15em;margin-bottom:3px}
+.sv-game-name{font-size:14px;font-weight:600;color:var(--text-hi);margin-bottom:3px}
+.sv-lv{font-family:'JetBrains Mono',monospace;font-size:13px;margin-top:5px}
+.sv-entry.new-entry .sv-lv{color:var(--new)}
+.sv-entry.up-entry  .sv-lv{color:var(--up)}
+
+.sv-title{font-size:28px;font-weight:600;color:var(--text-hi);margin-bottom:24px}
+.ctx-chip.locked,.relation-link.locked,.sv-entry-card.locked{opacity:.45;cursor:not-allowed}
+.sv-entry-card.locked .sv-game-name::before{content:'🔒 '}
+[role="button"]:focus-visible,button:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+
+@media(max-width:700px){
+  nav{position:static;height:auto;flex-wrap:wrap;padding:10px 16px;gap:10px}
+  .nav-controls{width:100%;flex-wrap:wrap;gap:8px}
+  .search-box{flex:1;min-width:0}
+  .search-box input{flex:1;width:auto;min-width:0}
+  .view-toggle{width:100%}
+  .vbtn{flex:1;padding:9px 12px}
+  .shell{display:block;height:auto}
+  .tree-panel{border-right:none;border-bottom:1px solid var(--border);max-height:42vh}
+  .detail-panel{overflow:visible;padding:24px 20px}
+  .empty{height:auto}
+}
+</style>
 </head>
 <body>
-  <h1>PixelPath: Journey through Games</h1>
-  <p>Добро пожаловать в цифровой музей истории видеоигр.</p>
-  <script src="script.js"></script>
+
+<nav>
+  <div class="logo" role="button" tabindex="0" onclick="resetView()">GameTree · Год Ноль</div>
+  <div class="nav-controls">
+      <div class="search-box">
+        <input type="text" id="searchInput" placeholder="Поиск игры..." oninput="filterTree()">
+        <button class="clear-search" onclick="clearSearch()">✕</button>
+      </div>
+      <button class="audio-btn" id="audioBtn" onclick="toggleAudio()" title="Включить атмосферу">♫</button>
+      <div class="view-toggle">
+        <button class="vbtn active" onclick="setView('game')">По играм</button>
+        <button class="vbtn" onclick="setView('skill')">По навыкам</button>
+      </div>
+  </div>
+</nav>
+
+<div class="shell">
+  <div class="tree-panel" id="treePanel"></div>
+  <div class="detail-panel" id="detailPanel">
+    <div class="empty" id="emptyState">
+      <div class="empty-glyph">⬡</div>
+      <div class="empty-txt">Выбери игру<br>для изучения</div>
+    </div>
+    <div id="gameDetails"></div>
+    <div id="skillView" class="skillview"></div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════
+// DATA & STATE
+// ═══════════════════════════════
+let audioCtx = null; let oscillator = null; let gainNode = null; let isAudioPlaying = false;
+let readGames = new Set(); 
+
+const SKILLS = {
+  interactivity:{ icon:'⚡', name:'Интерактивность', def:'Связь игрока и машины: от первого движения точки до полноценного диалога.' },
+  ai:           { icon:'🧠', name:'Искусственный интеллект', def:'Мысль внутри машины: как игры научились думать, предугадывать и побеждать.' },
+  graphics:     { icon:'🎨', name:'Графика', def:'Визуальное волшебство: от мерцающих точек до живописных миров.' },
+  sound:        { icon:'🎵', name:'Звук', def:'Аудиопалитра: первый писк, первый аккорд, первый оркестр в игре.' },
+  controls:     { icon:'🎯', name:'Управление', def:'Интерфейс между человеком и кодом: ручки, кнопки, мыши, жесты.' },
+  hardware:     { icon:'🏗️', name:'Железо', def:'Физическая основа: от осциллографов и ламп до специализированных консолей.' },
+  strategy:     { icon:'♟️', name:'Стратегия', def:'Искусство планирования: как игры учат просчитывать ходы наперёд.' },
+  public:       { icon:'👥', name:'Публичность', def:'Игры выходят в свет: выставки, очереди, слава и признание.' },
+  difficulty:   { icon:'⚖️', name:'Сложность', def:'Баланс вызова: как игры настраиваются под игрока, чтобы быть интересными.' },
+};
+
+const SKILL_ANCHORS = {
+  interactivity_1: 'crt',
+  interactivity_2: 'bertie',
+  interactivity_3: 'draughts',
+  ai_1: 'bertie',
+  ai_2: 'draughts',
+  ai_3: 'chess',
+  controls_1: 'crt',
+  controls_2: 'bertie',
+  controls_3: 'draughts',
+  hardware_1: 'crt',
+  hardware_2: 'nimrod',
+  public_1: 'bertie',
+  public_2: 'nimrod',
+  strategy_1: 'draughts',
+  strategy_2: 'nimrod',
+  strategy_3: 'chess',
+  graphics_1: 'draughts',
+  sound_1: 'draughts',
+  difficulty_1: 'bertie'
+};
+
+const YEARS = [
+  { year: '1947', games: ['crt'] },
+  { year: '1950', games: ['bertie'] },
+  { year: '1951', games: ['draughts','nimrod','chess'] }
+];
+
+const GAMES = {
+  crt: {
+    id:'crt', short:'CRT Device', alias:'снаряд мишени', idx:'00.1', year:'1947', name:'Cathode Ray Tube Device',
+    creator:'Goldsmith & Mann · США',
+    desc:'Первая интерактивная электронная игра? Инженеры Goldsmith и Mann превратили луч на экране в летящий снаряд: ручками игрок менял траекторию и старался взорвать его внутри цели на прозрачной накладке поверх экрана. В серию устройство не пошло и на более поздние игры не повлияло, но это один из самых ранних предков видеоигр. Представьте восторг: вы крутите ручку, и точка слушается! Магия.',
+    newSkills:[
+      { id:'interactivity', level:1, note:'Рождение интерактивности. Представьте: вы поворачиваете ручку, и точка на экране тут же отзывается. Тот же принцип сегодня работает в джойстиках и VR-контроллерах.' },
+      { id:'controls',      level:1, note:'Одна из первых систем управления игрой: аналоговые ручки. Без кнопок и без джойстика, только плавный поворот.' },
+      { id:'hardware',      level:1, note:'Использование осциллографа как дисплея. Идея, что электронно-лучевая трубка может быть не только измерительным прибором, но и игровым полем.' },
+    ],
+    upSkills:[],
+    reqs: {},
+    skills: { interactivity:1, controls:1, hardware:1 }
+  },
+  bertie: {
+    id:'bertie', short:'Bertie', alias:'крестики-нолики', idx:'00.2', year:'1950', name:'Bertie the Brain',
+    creator:'Йозеф Кейтс · Канада',
+    desc:'Компьютер, который играл в крестики-нолики на Канадской национальной выставке. Йозеф Кейтс построил его на лампах собственного изобретения, аддитронах, чтобы показать: машина может думать — или хотя бы делать вид. Посетители выстраивались в очередь, а на высшем уровне сложности обыграть Bertie было нельзя. Через две недели его разобрали и почти забыли, но он успел показать, что игры могут быть зрелищем.',
+    newSkills:[
+      { id:'ai',         level:1, note:'Искусственный интеллект делает первые шаги. Bertie анализирует доску и выбирает ход с помощью хитроумной системы ламп: это один из самых ранних машинных соперников.' },
+      { id:'public',     level:1, note:'Игра выходит к людям: посетители выставки стоят в очереди, чтобы сразиться с машиной. Комик Дэнни Кей обыграл её лишь с нескольких попыток.' },
+      { id:'difficulty', level:1, note:'Создатель мог настраивать сложность игры вручную. Первый намёк на то, что игры могут адаптироваться под игрока.' },
+    ],
+    upSkills:[
+      { id:'interactivity', from:1, to:2, note:'Пошаговый режим! Теперь игра ждёт вашего хода, а не просто реагирует. Это как переход от немого кино к звуковому — появился ритм.' },
+      { id:'controls',      from:1, to:2, note:'Появились отдельные кнопки для каждой клетки. Интерфейс становится понятнее: не нужно крутить ручку — просто нажми на клетку.' },
+    ],
+    reqs: { interactivity: 1 },
+    skills: { interactivity:2, controls:2, ai:1, public:1, difficulty:1, hardware:1 }
+  },
+  draughts: {
+    id:'draughts', alias:'шашки', idx:'00.3', year:'1951', name:'Draughts',
+    creator:'Стречи · Великобритания',
+    desc:'Одна из первых компьютерных игр с картинкой и звуком! Кристофер Стречи начал писать шашки в 1951 году для машины Pilot ACE, но ей не хватило памяти. Летом 1952-го программа заработала на Ferranti Mark 1 в Манчестере: доска светилась на экране, компьютер гудком звал сделать ход, а в конце партии играл «Боже, храни короля».',
+    newSkills:[
+      { id:'graphics', level:1, note:'Игровое поле появляется на экране! Шашки и дамки складываются из светящихся точек на служебных экранах компьютера. Это начало визуальной культуры игр.' },
+      { id:'sound',    level:1, note:'Звук врывается в игру: гудок зовёт сделать ход, а в конце партии звучит мелодия «Боже, храни короля».' },
+      { id:'strategy', level:1, note:'Игра требует логики и планирования. Шашки — первая стратегия, реализованная на компьютере. Предшественник всех тактических игр.' },
+    ],
+    upSkills:[
+      { id:'ai',           from:1, to:2, note:'Алгоритм теперь просчитывает варианты. Bertie просто реагировал, а Draughts смотрит на шаг вперёд. Это как научить машину думать наперёд.' },
+      { id:'interactivity',from:2, to:3, note:'Полный цикл: ход игрока — ход компьютера — отображение результата. Игра становится диалогом, а не монологом.' },
+      { id:'controls',     from:2, to:3, note:'Управление в два шага: одной кнопкой игрок выбирает ход, другой подтверждает. Выбранный ход виден на экране ещё до подтверждения.' },
+    ],
+    reqs: { ai: 1, public: 1 },
+    skills: { interactivity:3, ai:2, graphics:1, sound:1, controls:3, strategy:1, hardware:1, public:1 }
+  },
+  nimrod: {
+    id:'nimrod', alias:'ним', idx:'00.4', year:'1951', name:'Nimrod',
+    creator:'Ferranti Ltd. · Лондон',
+    desc:'Специализированный компьютер, созданный исключительно для игры в ним. Его демонстрировали на Фестивале Британии в 1951 году. Лампочки загорались, показывая ходы, и публика выстраивалась в очередь, чтобы сразиться с машиной. Nimrod доказал, что компьютер может быть аттракционом. Построили его, чтобы показать, как работает вычислительная машина, а посетителям хотелось просто играть.',
+    newSkills:[],
+    upSkills:[
+      { id:'hardware', from:1, to:2, note:'Специализированное железо, созданное только для одной игры. Это как построить целый компьютер ради одной задачи — предвестник консолей.' },
+      { id:'ai',       from:1, to:2, note:'Алгоритм для игры в ним, основанный на математике. Он не просто играет — он играет оптимально. Это как встретить гроссмейстера в машине.' },
+      { id:'public',   from:1, to:2, note:'Nimrod отправился в турне по выставкам. Игра становится шоу, аттракционом, социальным явлением.' },
+      { id:'strategy', from:1, to:2, note:'Математическая стратегия: просчёт выигрышных позиций. Игра учит, что победа кроется в числах.' },
+    ],
+    reqs: { ai: 1, public: 1 },
+    skills: { controls:1, interactivity:2, ai:2, hardware:2, public:2, strategy:2 }
+  },
+  chess: {
+    id:'chess', alias:'шахматы', idx:'00.5', year:'1951', name:'Turochamp',
+    creator:'Тьюринг и Чампернаун · Великобритания',
+    desc:'Алан Тьюринг и Дэвид Чампернаун придумали этот шахматный алгоритм в 1948 году. В 1951-м Тьюринг пытался перенести его на Ferranti Mark 1, но не смог. В 1952-м он сыграл партию против Алика Гленни, сам изображая машину с карандашом и бумагой: каждый ход занимал до получаса, и на 29-м ходу «машина» проиграла. Мечта о мыслящей машине, воплощённая в бумаге и терпении.',
+    newSkills:[],
+    upSkills:[
+      { id:'ai',       from:2, to:3, note:'Шаг к настоящему перебору вариантов: программа оценивает свои ходы, ответы соперника и цепочки взятий и выбирает лучший.' },
+      { id:'strategy', from:2, to:3, note:'Тактика и стратегия сливаются. Шахматы — это война, и Тьюринг научил машину воевать по правилам.' },
+      { id:'interactivity', from:2, to:3, note:'Ответа приходится ждать: Тьюринг высчитывает каждый ход за машину вручную, иногда по полчаса. Появляется пауза, напряжение, время на размышление.' },
+    ],
+    reqs: { ai: 1, public: 1 },
+    skills: { ai:3, strategy:3, interactivity:3, public:1, difficulty:1 }
+  },
+};
+
+const ORDER = ['crt','bertie','draughts','nimrod','chess'];
+
+// ═══════════════════════════════
+// LOGIC HELPERS
+// ═══════════════════════════════
+
+function getValidUpSkills(gameId) {
+  return GAMES[gameId].upSkills || [];
+}
+
+// ссылка на другую игру; закрытую открыть нельзя
+function gameLink(cls, gid) {
+  const g = GAMES[gid], label = g.short || g.name;
+  return isGameUnlocked(gid)
+    ? `<span class="${cls}" role="button" tabindex="0" onclick="selectGame('${gid}')">${label}</span>`
+    : `<span class="${cls} locked" title="Ещё не открыта">🔒 ${label}</span>`;
+}
+
+function getValidNewSkills(gameId) {
+  return GAMES[gameId].newSkills || [];
+}
+
+function getCurrentStats() {
+  const state = {};
+  readGames.forEach(gid => {
+    const g = GAMES[gid];
+    if (!g) return;
+    getValidNewSkills(gid).forEach(s => { state[s.id] = Math.max(state[s.id] || 0, s.level); });
+    getValidUpSkills(gid).forEach(s => { state[s.id] = Math.max(state[s.id] || 0, s.to); });
+  });
+  return state;
+}
+
+function getCumulative(gameId) {
+  const idx = ORDER.indexOf(gameId);
+  if (idx === -1) return {};
+  const state = {};
+  for (let i = 0; i <= idx; i++) {
+    const gid = ORDER[i];
+    getValidNewSkills(gid).forEach(s => { state[s.id] = Math.max(state[s.id] || 0, s.level); });
+    getValidUpSkills(gid).forEach(s => { state[s.id] = Math.max(state[s.id] || 0, s.to); });
+  }
+  return state;
+}
+
+function isGameUnlocked(gameId) {
+  const g = GAMES[gameId];
+  if (!g.reqs || Object.keys(g.reqs).length === 0) return true;
+  const stats = getCurrentStats();
+  for (const [skillId, requiredLvl] of Object.entries(g.reqs)) {
+    if ((stats[skillId] || 0) < requiredLvl) return false;
+  }
+  return true;
+}
+
+function getPredecessors(gameId) {
+  const g = GAMES[gameId];
+  if (!g.reqs || Object.keys(g.reqs).length === 0) return [];
+  const preds = new Set();
+  for (const [skillId, lvl] of Object.entries(g.reqs)) {
+    const anchorKey = `${skillId}_${lvl}`;
+    const pioneerId = SKILL_ANCHORS[anchorKey];
+    if (pioneerId && pioneerId !== gameId) {
+      preds.add(pioneerId);
+    }
+  }
+  return Array.from(preds);
+}
+
+function getSuccessors(gameId) {
+  const g = GAMES[gameId];
+  const succs = new Set();
+  for (const otherId of ORDER) {
+    if (otherId === gameId) continue;
+    const otherGame = GAMES[otherId];
+    if (!otherGame.reqs) continue;
+    for (const [skillId, lvl] of Object.entries(otherGame.reqs)) {
+      const anchorKey = `${skillId}_${lvl}`;
+      if (SKILL_ANCHORS[anchorKey] === gameId) {
+        succs.add(otherId);
+        break;
+      }
+    }
+  }
+  return Array.from(succs);
+}
+
+// ═══════════════════════════════
+// AUDIO ENGINE
+// ═══════════════════════════════
+function initAudio() {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return;
+    audioCtx = new Ctx();
+    oscillator = audioCtx.createOscillator(); gainNode = audioCtx.createGain();
+    const filter = audioCtx.createBiquadFilter();
+    oscillator.type = 'sine'; oscillator.frequency.value = 55; 
+    filter.type = 'lowpass'; filter.frequency.value = 200; gainNode.gain.value = 0; 
+    oscillator.connect(filter); filter.connect(gainNode); gainNode.connect(audioCtx.destination);
+    oscillator.start();
+}
+function toggleAudio() {
+    const btn = document.getElementById('audioBtn');
+    if (!audioCtx) initAudio();
+    if (!audioCtx) return;
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    isAudioPlaying = !isAudioPlaying;
+    if (isAudioPlaying) { btn.classList.add('active'); gainNode.gain.setTargetAtTime(0.15, audioCtx.currentTime, 2); } 
+    else { btn.classList.remove('active'); gainNode.gain.setTargetAtTime(0, audioCtx.currentTime, 0.5); }
+}
+function playClickSound() {
+    if (!isAudioPlaying || !audioCtx) return;
+    const osc = audioCtx.createOscillator(); const gn = audioCtx.createGain();
+    osc.frequency.setValueAtTime(800, audioCtx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(100, audioCtx.currentTime + 0.1);
+    gn.gain.setValueAtTime(0.05, audioCtx.currentTime);
+    gn.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.1);
+    osc.connect(gn); gn.connect(audioCtx.destination); osc.start(); osc.stop(audioCtx.currentTime + 0.1);
+}
+
+// ═══════════════════════════════
+// RENDER
+// ═══════════════════════════════
+let activeGame = null; let currentView = 'game';
+
+function nodeHtml(gid) {
+  const g = GAMES[gid], unlocked = isGameUnlocked(gid);
+  let pips = getValidNewSkills(gid).map(() => '<span class="spip spip-new"></span>').join('');
+  pips += getValidUpSkills(gid).map(() => '<span class="spip spip-up"></span>').join('');
+  let sub = g.creator.split('·')[0].trim();
+  if (!unlocked) {
+    const stats = getCurrentStats();
+    sub = 'Нужно: ' + Object.entries(g.reqs).filter(([sid, lvl]) => (stats[sid] || 0) < lvl)
+      .map(([sid, lvl]) => `${SKILLS[sid].icon}\u00a0${SKILLS[sid].name}\u00a0${lvl}`).join(', ');
+  }
+  const cls = `gnode${readGames.has(gid) ? ' read' : ''}${unlocked ? '' : ' locked'}${gid === activeGame ? ' active' : ''}`;
+  const attrs = unlocked ? `role="button" tabindex="0" onclick="selectGame('${gid}')"` : '';
+  return `<div class="${cls}" data-id="${gid}" ${attrs}><div class="gnode-status">✅</div><div class="gnode-dot"></div>
+    <div class="gnode-info"><div class="gnode-name">${unlocked ? g.name : '???'}</div>
+    <div class="gnode-creator">${sub}</div><div class="gnode-pips">${pips}</div></div></div>`;
+}
+
+function filterTree() {
+  const query = document.getElementById('searchInput').value.trim().toLowerCase();
+  if (!query) { buildTree(); return; }
+  const found = ORDER.filter(gid => {
+    const g = GAMES[gid];
+    return [g.name, g.creator, g.alias].some(v => v.toLowerCase().includes(query));
+  });
+  document.getElementById('treePanel').innerHTML = found.length
+    ? `<div class="yr-group open"><div class="yr-header" style="cursor:default;"><div class="yr-spine"></div><div class="yr-label">Результаты поиска</div></div><div class="yr-games" style="max-height:none;">${found.map(nodeHtml).join('')}</div></div>`
+    : '<div style="padding:20px;color:var(--text-dim);text-align:center;">Ничего не найдено</div>';
+}
+
+function clearSearch() {
+  document.getElementById('searchInput').value = '';
+  buildTree();
+}
+
+function buildTree() {
+  const panel = document.getElementById('treePanel'); const top = panel.scrollTop; panel.innerHTML = '';
+  YEARS.forEach(yr => {
+    const div = document.createElement('div'); div.className = 'yr-group open'; div.dataset.year = yr.year;
+    div.innerHTML = `<div class="yr-header" role="button" tabindex="0" onclick="toggleYear(this)"><div class="yr-spine"></div><div class="yr-label">${yr.year}</div><div class="yr-arrow">▶</div></div><div class="yr-games">${yr.games.map(nodeHtml).join('')}</div>`;
+    panel.appendChild(div);
+  });
+  panel.scrollTop = top;
+}
+
+function toggleYear(hdr) { hdr.parentElement.classList.toggle('open'); playClickSound(); }
+
+function selectGame(id) {
+  if (!isGameUnlocked(id)) return;
+  const fromTree = document.activeElement && document.activeElement.classList.contains('gnode');
+  activeGame = id; playClickSound(); readGames.add(id); filterTree();
+  renderGameDetail(id); setView('game');
+  if (fromTree) document.querySelector(`.gnode[data-id="${id}"]`)?.focus({ preventScroll: true });
+  if (window.matchMedia('(max-width:700px)').matches) document.getElementById('detailPanel').scrollIntoView({ block: 'start' });
+}
+
+function typewriter(element, text, speed = 10) {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { element.textContent = text; return; }
+    element.innerHTML = ''; element.classList.add('typing-cursor'); let i = 0;
+    function type() { if (i < text.length) { element.innerHTML += text.charAt(i); i++; setTimeout(type, speed); } else { element.classList.remove('typing-cursor'); } }
+    type();
+}
+
+function getContext(skillId, currentGameId, targetLevel, type, from) {
+    let pioneerId = null;
+    if (type === 'up' || type === 'down') {
+        if (from !== undefined) {
+            const anchorKey = `${skillId}_${from}`;
+            pioneerId = SKILL_ANCHORS[anchorKey];
+        }
+    }
+
+    let pioneerHtml = '';
+    if (pioneerId && pioneerId !== currentGameId) {
+        pioneerHtml = `<div class="ctx-row"><span class="ctx-lbl">предшественник:</span>
+            ${gameLink('ctx-chip pioneer', pioneerId)}
+        </div>`;
+    } else if (type === 'new') {
+        pioneerHtml = `<div class="ctx-row"><span class="ctx-lbl">первопроходец:</span><span class="ctx-chip pioneer self">эта игра</span></div>`;
+    }
+
+    let peers = [];
+    ORDER.forEach(gid => {
+        if (gid === currentGameId) return;
+        const otherG = GAMES[gid];
+        const hasLevel = (otherG.newSkills || []).some(s => s.id === skillId && s.level === targetLevel) ||
+                         (otherG.upSkills || []).some(s => s.id === skillId && s.to === targetLevel) ||
+                         (otherG.skills && otherG.skills[skillId] === targetLevel);
+        if (hasLevel) peers.push(otherG);
+    });
+    let peersHtml = '';
+    if (peers.length > 0) {
+        const chips = peers.map(pg => gameLink('ctx-chip', pg.id)).join('');
+        peersHtml = `<div class="ctx-row"><span class="ctx-lbl">также в:</span>${chips}</div>`;
+    }
+
+    if (!pioneerHtml && !peersHtml) return '';
+    return `<div class="sk-context">${pioneerHtml}${peersHtml}</div>`;
+}
+
+function renderGameDetail(id) {
+  const g = GAMES[id];
+  document.getElementById('emptyState').style.display = 'none';
+  document.getElementById('skillView').classList.remove('visible');
+
+  const newSkills = getValidNewSkills(id);
+  const upSkills = getValidUpSkills(id);
+  const profileSkills = g.skills || {};
+  const overallScore = Object.values(profileSkills).reduce((sum, val) => sum + val, 0);
+
+  const preds = getPredecessors(id);
+  const succs = getSuccessors(id);
+
+  function skillRow(sk, type) {
+    const def = SKILLS[sk.id];
+    let level, tag, cssClass;
+    if (type === 'new') { level = sk.level; tag = '<span class="sk-tag sk-tag-new">✦ новый</span>'; cssClass = 'sk-new'; } 
+    else if (type === 'up') { level = sk.to; tag = '<span class="sk-tag sk-tag-up">↑ повышен</span>'; cssClass = 'sk-up'; } 
+    else { level = sk.level; tag = '<span class="sk-tag sk-tag-profile">📋 профиль</span>'; cssClass = 'sk-profile'; }
+
+    const contextBlock = type !== 'profile' ? getContext(sk.id, id, level, type, sk.from) : '';
+
+    return `<div class="sk-card ${cssClass}"><div class="sk-icon">${def.icon}</div><div class="sk-body">
+      <div class="sk-name-row"><span class="sk-name">${def.name}</span>${tag}</div>
+      <div class="sk-desc">${def.def}</div>${type === 'profile' ? '' : `<div class="sk-note">${sk.note || `Уровень ${level} в этой игре`}</div>`}${contextBlock}
+    </div><div class="lv-block"><div class="lv-num">${level}</div><div class="lv-label">уровень</div></div></div>`;
+  }
+
+  let newSection = '', upSection = '', profileSection = '';
+  if (newSkills.length) newSection = `<div class="sk-section"><div class="sk-sec-hd new"><div class="sk-sec-label new">✦ Новые навыки</div><div class="sk-sec-line"></div></div>${newSkills.map(s => skillRow(s,'new')).join('')}</div>`;
+  if (upSkills.length) upSection = `<div class="sk-section"><div class="sk-sec-hd up"><div class="sk-sec-label up">↑ Навыки повышены</div><div class="sk-sec-line"></div></div>${upSkills.map(s => skillRow(s,'up')).join('')}</div>`;
+  if (Object.keys(profileSkills).length) {
+    const profileRows = Object.entries(profileSkills).map(([skillId, level]) => {
+      const def = SKILLS[skillId];
+      if (!def) return '';
+      return skillRow({ id: skillId, level }, 'profile');
+    }).join('');
+    profileSection = `<div class="sk-section"><div class="sk-sec-hd profile"><div class="sk-sec-label profile">📋 Навыки игры</div><div class="sk-sec-line"></div></div>${profileRows}</div>`;
+  }
+
+  let relationsHtml = '';
+  if (preds.length > 0 || succs.length > 0) {
+    relationsHtml = '<div class="relations">';
+    if (preds.length > 0) {
+      relationsHtml += `<div class="relation-block"><div class="relation-title">⬅️ Предшественники</div>`;
+      preds.forEach(pid => {
+        relationsHtml += gameLink('relation-link', pid);
+      });
+      relationsHtml += `</div>`;
+    }
+    if (succs.length > 0) {
+      relationsHtml += `<div class="relation-block"><div class="relation-title">➡️ Последователи</div>`;
+      succs.forEach(sid => {
+        relationsHtml += gameLink('relation-link', sid);
+      });
+      relationsHtml += `</div>`;
+    }
+    relationsHtml += '</div>';
+  }
+
+  const cum = getCumulative(id);
+  const cumRows = Object.entries(cum).map(([sid, lv]) => {
+    const def = SKILLS[sid]; if (!def) return '';
+    const clr = lv >= 4 ? '#ffd280' : lv >= 3 ? '#3dff8f' : lv >= 2 ? '#3dffca' : '#5ba3f5';
+    return `<div class="cumul-row"><div class="cumul-icon">${def.icon}</div><div class="cumul-name">${def.name}</div><div class="cumul-lv" style="color:${clr}">${lv}</div></div>`;
+  }).join('');
+
+  document.getElementById('gameDetails').innerHTML = `
+  <div class="gdetail visible"><div class="gd-head"><div class="gd-idx">УЗЕЛ ${g.idx} · ${g.year}</div>
+    <div class="gd-title">${g.name}</div><div class="gd-creator">${g.creator}</div>
+    <div class="overall-score">
+      <span class="score-value">${overallScore}</span>
+      <span class="score-label">общий уровень</span>
+    </div>
+    <p class="gd-desc" id="typewriter-target"></p></div>
+    ${relationsHtml}
+    ${newSection}${upSection}${profileSection}
+    ${cumRows ? `<div class="cumul"><div class="cumul-title">Накоплено к этому моменту</div>${cumRows}</div>` : ''}
+  </div>`;
+  typewriter(document.getElementById('typewriter-target'), g.desc);
+  document.getElementById('detailPanel').scrollTop = 0;
+}
+
+function buildSkillView() {
+  const allSkills = new Set();
+  ORDER.forEach(gid => { 
+    GAMES[gid].newSkills.forEach(s => allSkills.add(s.id));
+    GAMES[gid].upSkills.forEach(s => allSkills.add(s.id));
+  });
+
+  let sections = '';
+  allSkills.forEach(sid => {
+    const def = SKILLS[sid];
+    let entries = '';
+
+    ORDER.forEach(gid => {
+      const g = GAMES[gid];
+      const ns = g.newSkills.find(s => s.id === sid);
+      const us = g.upSkills.find(s => s.id === sid);
+
+      if (!ns && !us) return;
+
+      if (ns) {
+        entries += `<div class="sv-entry new-entry"><div class="sv-dot"></div><div class="sv-entry-card${isGameUnlocked(gid) ? '' : ' locked'}" role="button" tabindex="0" onclick="selectGame('${gid}')">
+          <div class="sv-year">${g.year} · УЗЕЛ ${g.idx}</div>
+          <div class="sv-game-name">${g.name}</div>
+          <div class="sv-lv">✦ Открыт · Ур. ${ns.level}</div>
+        </div></div>`;
+        return;
+      }
+
+      if (us) {
+          entries += `<div class="sv-entry up-entry"><div class="sv-dot"></div><div class="sv-entry-card${isGameUnlocked(gid) ? '' : ' locked'}" role="button" tabindex="0" onclick="selectGame('${gid}')">
+            <div class="sv-year">${g.year} · УЗЕЛ ${g.idx}</div>
+            <div class="sv-game-name">${g.name}</div>
+            <div class="sv-lv">↑ Повышен · ${us.from} → ${us.to}</div>
+          </div></div>`;
+      }
+    });
+
+    if (!entries) return;
+    sections += `<div class="sk-section"><div class="sk-sec-hd"><div class="sk-sec-label" style="color:var(--amber);">${def.icon} ${def.name}</div><div class="sk-sec-line" style="background:var(--amber);opacity:.2"></div></div><div class="sv-timeline">${entries}</div></div>`;
+  });
+
+  document.getElementById('skillView').innerHTML = `<div class="sv-header"><div class="sv-title">Все навыки</div></div>${sections}`;
+}
+
+function setView(v) {
+  currentView = v;
+  const skills = v === 'skill';
+  document.querySelectorAll('.vbtn').forEach(b => b.classList.toggle('active', b.getAttribute('onclick') === `setView('${v}')`));
+  if (skills) buildSkillView();
+  document.getElementById('skillView').classList.toggle('visible', skills);
+  document.getElementById('gameDetails').hidden = skills;
+  document.getElementById('emptyState').style.display = !skills && !activeGame ? 'flex' : 'none';
+  document.querySelectorAll('.gnode').forEach(n => n.classList.toggle('active', !skills && n.dataset.id === activeGame));
+  document.getElementById('detailPanel').scrollTop = 0;
+}
+function resetView() {
+  activeGame = null;
+  document.getElementById('gameDetails').innerHTML = '';
+  document.getElementById('searchInput').value = '';
+  buildTree();
+  setView('game');
+}
+
+// Enter и пробел на всём, что нажимается мышью
+document.addEventListener('keydown', e => {
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[role="button"]')) { e.preventDefault(); e.target.click(); }
+});
+
+buildTree();
+</script>
 </body>
 </html>
